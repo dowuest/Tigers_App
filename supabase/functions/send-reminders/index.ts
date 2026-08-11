@@ -10,9 +10,7 @@ import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { notifyUser } from '../_shared/push.ts';
 import { formatTimeOnly } from '../_shared/format.ts';
-
-const WINDOW_START_MINUTES = 110;
-const WINDOW_END_MINUTES = 130;
+import { isWithinReminderWindow, reminderWindowBounds } from '../_shared/reminderLogic.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -28,8 +26,7 @@ Deno.serve(async (req) => {
   try {
     const supabase = supabaseAdmin();
     const now = Date.now();
-    const windowStart = new Date(now + WINDOW_START_MINUTES * 60_000).toISOString();
-    const windowEnd = new Date(now + WINDOW_END_MINUTES * 60_000).toISOString();
+    const { start: windowStart, end: windowEnd } = reminderWindowBounds(now);
 
     const { data: dueGames, error } = await supabase
       .from('games')
@@ -43,6 +40,10 @@ Deno.serve(async (req) => {
 
     let sent = 0;
     for (const game of dueGames ?? []) {
+      // Defensive Doppelprüfung gegen die SQL-Range (Uhrzeit-Drift zwischen Cron-Tick und
+      // Query-Ausführung) -- billig und verhindert Pushs hauchdünn ausserhalb des Fensters.
+      if (!isWithinReminderWindow(now, game.starts_at)) continue;
+
       const { data: claimed } = await supabase
         .from('games')
         .update({ reminder_sent: true })
