@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Offline — Tigers Ticket Tracker</title>
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #0a0a0a;
+        color: #fff;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      .wrap {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 24px;
+      }
+      .emoji { font-size: 4rem; }
+      h1 { color: #facc15; font-size: 1.5rem; margin: 16px 0 8px; }
+      p { color: rgba(255,255,255,0.7); max-width: 320px; line-height: 1.5; }
+      button {
+        margin-top: 24px;
+        background: #facc15;
+        color: #0a0a0a;
+        border: none;
+        border-radius: 16px;
+        padding: 14px 28px;
+        font-size: 1rem;
+        font-weight: 700;
+        font-family: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="emoji">🐯📡</div>
+      <h1>Keine Verbindung</h1>
+      <p>Der Tigers Ticket Tracker braucht Internet für den Spielplan. Sobald du wieder online bist, einfach neu laden.</p>
+      <button onclick="location.reload()">Neu laden</button>
+    </div>
+  </body>
+</html>

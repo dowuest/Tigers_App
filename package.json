@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "seed": "tsx scripts/seed.ts",
+    "icons": "tsx scripts/generate-icons.ts",
     "vapid": "web-push generate-vapid-keys"
   },
   "dependencies": {
@@ -33,6 +34,7 @@
     "jsdom": "^25.0.0",
     "typescript-eslint": "^8.0.1",
     "postcss": "^8.4.41",
+    "sharp": "^0.33.5",
     "tailwindcss": "^3.4.10",
     "tsx": "^4.19.0",
     "typescript": "^5.5.3",
