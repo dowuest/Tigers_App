@@ -1,11 +1,30 @@
+import { useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import BottomNav from './components/BottomNav';
 import Schedule from './pages/Schedule';
 import Dashboard from './pages/Dashboard';
 import Settings from './pages/Settings';
 import Admin from './pages/Admin';
+import Onboarding from './pages/Onboarding';
+import { useAuth } from './context/AuthContext';
+import { hasCompletedOnboarding } from './lib/device';
 
 export default function App() {
+  const { auth, loading } = useAuth();
+  const [onboarded, setOnboarded] = useState(hasCompletedOnboarding());
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-3xl">
+        🐯
+      </div>
+    );
+  }
+
+  if (!auth || !onboarded) {
+    return <Onboarding onComplete={() => setOnboarded(true)} />;
+  }
+
   return (
     <div className="min-h-screen bg-tiger-black pb-20">
       <Routes>
