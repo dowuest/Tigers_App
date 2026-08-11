@@ -1,8 +1,133 @@
+import { useMemo, useState } from 'react';
+import { useGames } from '../hooks/useGames';
+import { useAuth } from '../context/AuthContext';
+import { callFunction } from '../lib/functions';
+import { isPast } from '../lib/time';
+import GameCard from '../components/GameCard';
+import type { Game } from '../lib/types';
+
+type Filter = 'all' | 'free' | 'mine';
+
+const FILTER_LABELS: Record<Filter, string> = {
+  all: 'Alle',
+  free: 'Frei',
+  mine: 'Meine',
+};
+
 export default function Schedule() {
+  const { games, loading, error } = useGames();
+  const { auth } = useAuth();
+  const [filter, setFilter] = useState<Filter>('all');
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [banner, setBanner] = useState<{ type: 'error' | 'info'; text: string } | null>(null);
+  const [showPast, setShowPast] = useState(false);
+
+  const currentUserId = auth?.user.id ?? '';
+
+  const upcoming = useMemo(() => games.filter((g) => !isPast(g.starts_at)), [games]);
+  const past = useMemo(() => games.filter((g) => isPast(g.starts_at)), [games]);
+
+  const filtered = useMemo(() => {
+    if (filter === 'free') return upcoming.filter((g) => g.holder_user_id === null);
+    if (filter === 'mine') return upcoming.filter((g) => g.holder_user_id === currentUserId);
+    return upcoming;
+  }, [upcoming, filter, currentUserId]);
+
+  async function handleReserve(game: Game) {
+    setBanner(null);
+    setPendingId(game.id);
+    try {
+      await callFunction('reserve-game', { gameId: game.id });
+    } catch (e) {
+      setBanner({ type: 'error', text: e instanceof Error ? e.message : 'Reservieren fehlgeschlagen.' });
+    } finally {
+      setPendingId(null);
+    }
+  }
+
+  async function handleRelease(game: Game) {
+    setBanner(null);
+    setPendingId(game.id);
+    try {
+      await callFunction('release-game', { gameId: game.id });
+    } catch (e) {
+      setBanner({ type: 'error', text: e instanceof Error ? e.message : 'Freigeben fehlgeschlagen.' });
+    } finally {
+      setPendingId(null);
+    }
+  }
+
   return (
     <div className="p-4">
       <h1 className="font-display text-2xl font-bold text-tiger-yellow">Spielplan</h1>
-      <p className="mt-2 text-sm text-white/60">Wird in Schritt 4 gebaut.</p>
+
+      <div className="mt-4 flex gap-2">
+        {(Object.keys(FILTER_LABELS) as Filter[]).map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+              filter === f ? 'bg-tiger-yellow text-tiger-black' : 'bg-tiger-card text-white/60'
+            }`}
+          >
+            {FILTER_LABELS[f]}
+          </button>
+        ))}
+      </div>
+
+      {banner && (
+        <div
+          className={`mt-4 rounded-xl p-3 text-sm ${
+            banner.type === 'error' ? 'bg-red-500/15 text-red-300' : 'bg-tiger-ice/15 text-tiger-ice'
+          }`}
+        >
+          {banner.text}
+        </div>
+      )}
+
+      {loading && <p className="mt-6 text-sm text-white/50">Lade Spielplan...</p>}
+      {error && <p className="mt-6 text-sm text-red-400">{error}</p>}
+
+      <div className="mt-4 flex flex-col gap-3">
+        {filtered.map((game) => (
+          <GameCard
+            key={game.id}
+            game={game}
+            currentUserId={currentUserId}
+            pending={pendingId === game.id}
+            onReserve={() => handleReserve(game)}
+            onRelease={() => handleRelease(game)}
+          />
+        ))}
+        {!loading && filtered.length === 0 && (
+          <p className="mt-6 text-center text-sm text-white/40">Keine Spiele in dieser Ansicht.</p>
+        )}
+      </div>
+
+      {past.length > 0 && (
+        <div className="mt-8">
+          <button
+            onClick={() => setShowPast((v) => !v)}
+            className="text-sm font-medium text-white/50 underline underline-offset-2"
+          >
+            {showPast ? 'Vergangene Spiele ausblenden' : `${past.length} vergangene Spiele anzeigen`}
+          </button>
+          {showPast && (
+            <div className="mt-3 flex flex-col gap-3">
+              {[...past].reverse().map((game) => (
+                <GameCard
+                  key={game.id}
+                  game={game}
+                  currentUserId={currentUserId}
+                  pending={false}
+                  onReserve={() => {}}
+                  onRelease={() => {}}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
