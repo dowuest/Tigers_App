@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { callFunction } from '../lib/functions';
 import { isPast } from '../lib/time';
 import GameCard from '../components/GameCard';
+import NextGameBanner from '../components/NextGameBanner';
 import type { Game } from '../lib/types';
 
 type Filter = 'all' | 'free' | 'mine';
@@ -23,6 +24,7 @@ export default function Schedule() {
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ type: 'error' | 'info'; text: string } | null>(null);
   const [showPast, setShowPast] = useState(false);
+  const [stampedId, setStampedId] = useState<string | null>(null);
 
   const currentUserId = auth?.user.id ?? '';
   const targetGameId = searchParams.get('game');
@@ -60,6 +62,9 @@ export default function Schedule() {
     setPendingId(game.id);
     try {
       await callFunction('reserve-game', { gameId: game.id });
+      navigator.vibrate?.(60);
+      setStampedId(game.id);
+      setTimeout(() => setStampedId((current) => (current === game.id ? null : current)), 1100);
     } catch (e) {
       setBanner({ type: 'error', text: e instanceof Error ? e.message : 'Reservieren fehlgeschlagen.' });
     } finally {
@@ -82,6 +87,12 @@ export default function Schedule() {
   return (
     <div className="p-4">
       <h1 className="font-display text-2xl font-bold text-tiger-yellow">Spielplan</h1>
+
+      {upcoming[0] && (
+        <div className="mt-4">
+          <NextGameBanner game={upcoming[0]} />
+        </div>
+      )}
 
       <div className="mt-4 flex gap-2">
         {(Object.keys(FILTER_LABELS) as Filter[]).map((f) => (
@@ -117,6 +128,7 @@ export default function Schedule() {
             game={game}
             currentUserId={currentUserId}
             pending={pendingId === game.id}
+            stamped={stampedId === game.id}
             onReserve={() => handleReserve(game)}
             onRelease={() => handleRelease(game)}
           />

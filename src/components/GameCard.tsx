@@ -6,11 +6,12 @@ interface GameCardProps {
   game: Game;
   currentUserId: string;
   pending: boolean;
+  stamped?: boolean;
   onReserve: () => void;
   onRelease: () => void;
 }
 
-export default function GameCard({ game, currentUserId, pending, onReserve, onRelease }: GameCardProps) {
+export default function GameCard({ game, currentUserId, pending, stamped, onReserve, onRelease }: GameCardProps) {
   const past = isPast(game.starts_at);
   const isFree = game.holder_user_id === null;
   const isMine = game.holder_user_id === currentUserId;
@@ -18,8 +19,16 @@ export default function GameCard({ game, currentUserId, pending, onReserve, onRe
   return (
     <div
       id={`game-${game.id}`}
-      className={`flex items-center gap-3 rounded-2xl border border-white/10 bg-tiger-card p-4 transition ${past ? 'opacity-50' : ''}`}
+      className={`relative flex items-center gap-3 overflow-hidden rounded-2xl border border-white/10 bg-tiger-card p-4 transition ${past ? 'opacity-50' : ''}`}
     >
+      {stamped && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/40">
+          <span className="animate-stamp rounded-lg border-4 border-tiger-yellow px-3 py-1 font-display text-lg font-black uppercase tracking-wider text-tiger-yellow">
+            Reserviert!
+          </span>
+        </div>
+      )}
+
       <OpponentBadge opponent={game.opponent} />
 
       <div className="min-w-0 flex-1">
