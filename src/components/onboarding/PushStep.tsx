@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { needsIOSInstallInstructions } from '../../lib/platform';
+import { subscribeToPush } from '../../lib/push';
 
 interface PushStepProps {
   onFinish: () => void;
@@ -9,12 +10,21 @@ export default function PushStep({ onFinish }: PushStepProps) {
   const [permission, setPermission] = useState<NotificationPermission | null>(
     typeof Notification !== 'undefined' ? Notification.permission : null,
   );
+  const [error, setError] = useState<string | null>(null);
   const showIOSInstructions = needsIOSInstallInstructions();
 
   async function requestPush() {
     if (typeof Notification === 'undefined') return;
+    setError(null);
     const result = await Notification.requestPermission();
     setPermission(result);
+    if (result === 'granted') {
+      try {
+        await subscribeToPush();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Push konnte nicht aktiviert werden.');
+      }
+    }
   }
 
   return (
@@ -56,6 +66,7 @@ export default function PushStep({ onFinish }: PushStepProps) {
               Push aktivieren
             </button>
           )}
+          {error && <p className="text-sm text-red-400">{error}</p>}
           <button onClick={onFinish} className="text-sm text-white/50 underline underline-offset-2">
             {permission === 'granted' ? 'Weiter' : 'Später'}
           </button>

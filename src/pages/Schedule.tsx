@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useGames } from '../hooks/useGames';
 import { useAuth } from '../context/AuthContext';
 import { callFunction } from '../lib/functions';
@@ -17,12 +18,33 @@ const FILTER_LABELS: Record<Filter, string> = {
 export default function Schedule() {
   const { games, loading, error } = useGames();
   const { auth } = useAuth();
+  const [searchParams] = useSearchParams();
   const [filter, setFilter] = useState<Filter>('all');
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ type: 'error' | 'info'; text: string } | null>(null);
   const [showPast, setShowPast] = useState(false);
 
   const currentUserId = auth?.user.id ?? '';
+  const targetGameId = searchParams.get('game');
+
+  // Push-Tap öffnet die App mit ?game=<id> -- Filter/Vergangen-Ansicht so anpassen, dass
+  // die Karte tatsächlich im DOM ist, und dann dorthin scrollen.
+  useEffect(() => {
+    if (!targetGameId || games.length === 0) return;
+    const target = games.find((g) => g.id === targetGameId);
+    if (!target) return;
+
+    if (isPast(target.starts_at)) {
+      setShowPast(true);
+    } else {
+      setFilter('all');
+    }
+
+    const raf = requestAnimationFrame(() => {
+      document.getElementById(`game-${targetGameId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [targetGameId, games]);
 
   const upcoming = useMemo(() => games.filter((g) => !isPast(g.starts_at)), [games]);
   const past = useMemo(() => games.filter((g) => isPast(g.starts_at)), [games]);

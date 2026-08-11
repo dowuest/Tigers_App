@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import BottomNav from './components/BottomNav';
 import Schedule from './pages/Schedule';
@@ -8,10 +8,17 @@ import Admin from './pages/Admin';
 import Onboarding from './pages/Onboarding';
 import { useAuth } from './context/AuthContext';
 import { hasCompletedOnboarding } from './lib/device';
+import { syncPushSubscription } from './lib/push';
 
 export default function App() {
   const { auth, loading } = useAuth();
   const [onboarded, setOnboarded] = useState(hasCompletedOnboarding());
+
+  useEffect(() => {
+    if (auth && onboarded) {
+      syncPushSubscription();
+    }
+  }, [auth, onboarded]);
 
   if (loading) {
     return (

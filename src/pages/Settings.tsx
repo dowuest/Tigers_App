@@ -1,6 +1,7 @@
 import { useAuth } from '../context/AuthContext';
 import { isStandalonePwa, needsIOSInstallInstructions } from '../lib/platform';
 import { APP_VERSION } from '../lib/version';
+import PushSection from '../components/settings/PushSection';
 
 export default function Settings() {
   const { auth, logout } = useAuth();
@@ -36,9 +37,7 @@ export default function Settings() {
         )}
       </div>
 
-      <div className="mt-6 rounded-2xl bg-tiger-card p-4">
-        <p className="text-sm text-white/60">Push-Benachrichtigungen folgen in einem späteren Schritt.</p>
-      </div>
+      <PushSection />
 
       <button
         onClick={logout}

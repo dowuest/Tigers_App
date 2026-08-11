@@ -1,0 +1,25 @@
+name: Reminder Fallback Cron
+
+# Zweiter Weg zu send-reminders, falls pg_cron/pg_net im Free Tier hakt. Ungefährlich, weil
+# beide Trigger sich denselben atomaren reminder_sent-Claim teilen (siehe supabase/functions/
+# send-reminders) -- nie doppelte Pushs. Hält nebenbei das Supabase-Projekt aktiv, das im
+# Free Tier sonst nach ca. 7 Tagen Inaktivität pausiert.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch: {}
+
+jobs:
+  ping-send-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call send-reminders
+        run: |
+          curl --fail --show-error --silent \
+            -X POST "${SUPABASE_FUNCTIONS_URL}/send-reminders" \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: ${CRON_SECRET}" \
+            -d '{}'
+        env:
+          SUPABASE_FUNCTIONS_URL: ${{ secrets.SUPABASE_FUNCTIONS_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}

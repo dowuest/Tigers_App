@@ -10,7 +10,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'offline.html'],
+      includeAssets: ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'],
       manifest: {
         id: '/Tigers_App/',
         name: 'Tigers Ticket Tracker',
@@ -43,8 +43,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
-        navigateFallback: '/Tigers_App/offline.html',
-        navigateFallbackDenylist: [/^\/Tigers_App\/admin/],
+        // index.html als Fallback für JEDE Navigation (auch /einstellungen, /admin, ...) --
+        // sonst würde die App bei Deep-Links/Reloads (z.B. per Push-Tap) offline oder mit
+        // installiertem SW ins Leere laufen, weil es dafür keine echte Server-Datei gibt.
+        // Offline-Verhalten übernimmt die App selbst (App-Shell lädt aus dem Precache,
+        // Datenabrufe zeigen die vorhandenen Fehlerzustände statt eines Absturzes).
+        navigateFallback: '/Tigers_App/index.html',
+        importScripts: ['push-sw.js'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.includes('/functions/v1/'),

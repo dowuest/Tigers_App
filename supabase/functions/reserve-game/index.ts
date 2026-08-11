@@ -5,6 +5,8 @@
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { AuthError, requireDevice } from '../_shared/auth.ts';
+import { notifyOthers } from '../_shared/push.ts';
+import { formatGameDateShort } from '../_shared/format.ts';
 
 interface ReserveBody {
   deviceToken?: string;
@@ -47,6 +49,15 @@ Deno.serve(async (req) => {
       }
       return jsonResponse({ error: 'Reservieren nicht möglich.', code: 'UNKNOWN' }, 409);
     }
+
+    const { data: actor } = await supabase.from('users').select('name').eq('id', userId).maybeSingle();
+    await notifyOthers(supabase, userId, {
+      title: '🔒 Spiel reserviert',
+      body: `${actor?.name ?? 'Jemand'} hat sich das Spiel gegen ${game.opponent} (${formatGameDateShort(
+        game.starts_at,
+      )}) geschnappt.`,
+      url: `/Tigers_App/?game=${game.id}`,
+    });
 
     return jsonResponse({ game });
   } catch (err) {

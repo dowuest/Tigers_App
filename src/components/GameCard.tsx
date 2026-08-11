@@ -16,7 +16,10 @@ export default function GameCard({ game, currentUserId, pending, onReserve, onRe
   const isMine = game.holder_user_id === currentUserId;
 
   return (
-    <div className={`flex items-center gap-3 rounded-2xl border border-white/10 bg-tiger-card p-4 ${past ? 'opacity-50' : ''}`}>
+    <div
+      id={`game-${game.id}`}
+      className={`flex items-center gap-3 rounded-2xl border border-white/10 bg-tiger-card p-4 transition ${past ? 'opacity-50' : ''}`}
+    >
       <OpponentBadge opponent={game.opponent} />
 
       <div className="min-w-0 flex-1">

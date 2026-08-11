@@ -3,6 +3,8 @@
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { AuthError, requireDevice } from '../_shared/auth.ts';
+import { notifyOthers } from '../_shared/push.ts';
+import { formatGameDateTime } from '../_shared/format.ts';
 
 interface ReleaseBody {
   deviceToken?: string;
@@ -35,6 +37,15 @@ Deno.serve(async (req) => {
         409,
       );
     }
+
+    const { data: actor } = await supabase.from('users').select('name').eq('id', userId).maybeSingle();
+    await notifyOthers(supabase, userId, {
+      title: '🎟️ Spiel wieder frei',
+      body: `${actor?.name ?? 'Jemand'} hat das Spiel gegen ${game.opponent} (${formatGameDateTime(
+        game.starts_at,
+      )}) freigegeben — jetzt schnappen!`,
+      url: `/Tigers_App/?game=${game.id}`,
+    });
 
     return jsonResponse({ game });
   } catch (err) {
