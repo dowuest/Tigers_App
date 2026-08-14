@@ -75,3 +75,36 @@ export async function notifyAll(supabase: any, payload: PushPayload) {
   const { data: subs } = await supabase.from('subscriptions').select('*');
   await Promise.all(((subs ?? []) as SubscriptionRow[]).map((s) => sendToSubscription(supabase, s, payload)));
 }
+
+export type NotificationPrefColumn = 'notify_free_lane' | 'notify_absence_bundle';
+
+// Wie notifyUser, aber nur an Geräte, die den jeweiligen Push-Typ nicht abgeschaltet haben
+// (devices.notify_free_lane / notify_absence_bundle) -- für die beiden neuen, bewusst
+// sparsamen Abwesenheits-Pushes, die einzeln in den Einstellungen togglebar sein müssen.
+export async function notifyUserWithPref(
+  supabase: any,
+  userId: string,
+  prefColumn: NotificationPrefColumn,
+  payload: PushPayload,
+) {
+  configureWebPush();
+  const { data: devices } = await supabase.from('devices').select('id').eq('user_id', userId).eq(prefColumn, true);
+  const deviceIds = ((devices ?? []) as { id: string }[]).map((d) => d.id);
+  if (deviceIds.length === 0) return;
+
+  const { data: subs } = await supabase.from('subscriptions').select('*').in('device_id', deviceIds);
+  await Promise.all(((subs ?? []) as SubscriptionRow[]).map((s) => sendToSubscription(supabase, s, payload)));
+}
+
+export async function notifyOthersWithPref(
+  supabase: any,
+  excludeUserId: string,
+  prefColumn: NotificationPrefColumn,
+  payload: PushPayload,
+) {
+  configureWebPush();
+  const { data: users } = await supabase.from('users').select('id').neq('id', excludeUserId);
+  await Promise.all(
+    ((users ?? []) as { id: string }[]).map((u) => notifyUserWithPref(supabase, u.id, prefColumn, payload)),
+  );
+}

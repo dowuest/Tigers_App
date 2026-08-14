@@ -15,3 +15,11 @@ export function formatTimeOnly(startsAt: string): string {
 export function formatGameDateTime(startsAt: string): string {
   return `${formatGameDateShort(startsAt)}, ${formatTimeOnly(startsAt)}`;
 }
+
+// Für reine Kalenderdaten (absences.from_date/to_date, Typ `date`, kein Zeitanteil) --
+// bewusst ohne Intl/Date-Umweg über eine Zeitzone, weil ein Datumsstring wie "2026-10-12"
+// keine Uhrzeit hat, die verrutschen könnte. Reines String-Splitting reicht.
+export function formatDateOnly(dateStr: string): string {
+  const [, month, day] = dateStr.split('-');
+  return `${day}.${month}.`;
+}

@@ -4,6 +4,7 @@ import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { AuthError, requireDevice } from '../_shared/auth.ts';
 import { notifyOthers } from '../_shared/push.ts';
+import { checkAndNotifyFreeLane } from '../_shared/freeLane.ts';
 import { formatGameDateTime } from '../_shared/format.ts';
 
 interface ReleaseBody {
@@ -46,6 +47,8 @@ Deno.serve(async (req) => {
       )}) freigegeben — jetzt schnappen!`,
       url: `/Tigers_App/?game=${game.id}`,
     });
+
+    await checkAndNotifyFreeLane(supabase, body.gameId);
 
     return jsonResponse({ game });
   } catch (err) {
