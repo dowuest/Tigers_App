@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useGames } from '../hooks/useGames';
 import { useEvents } from '../hooks/useEvents';
 import { useUsers } from '../hooks/useUsers';
@@ -46,6 +47,14 @@ export default function Dashboard() {
         )}
 
         {users.length > 0 && <FairnessBars users={users} games={games} />}
+
+        <Link
+          to="/wer-kann-wann"
+          className="flex items-center justify-between rounded-2xl bg-tiger-card p-4 text-sm font-medium text-white/80 active:scale-95"
+        >
+          📋 Wer kann wann?
+          <span className="text-white/40">→</span>
+        </Link>
 
         <BadgeGrid badges={badges} />
       </div>

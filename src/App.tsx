@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import BottomNav from './components/BottomNav';
 import Schedule from './pages/Schedule';
 import Dashboard from './pages/Dashboard';
+import Availability from './pages/Availability';
 import Settings from './pages/Settings';
 import Admin from './pages/Admin';
 import Onboarding from './pages/Onboarding';
@@ -37,6 +38,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Schedule />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/wer-kann-wann" element={<Availability />} />
         <Route path="/einstellungen" element={<Settings />} />
         <Route path="/admin" element={<Admin />} />
       </Routes>
