@@ -23,6 +23,16 @@ export interface GameAvailabilitySummary {
   imAvailable: boolean;
 }
 
+// Spiegelt _shared/availabilityLogic.ts:isGameInZurichDateRange (bzw. das Postgres-Äquivalent
+// in sync_absence_period) fürs Frontend -- fürs Überschneidungs-Checklisting beim Anlegen eines
+// Ferienzeitraums, ohne dafür einen Server-Roundtrip zu brauchen (games ist schon geladen).
+export function isGameInZurichDateRange(startsAtIso: string, fromDate: string, toDate: string): boolean {
+  const zurichDateKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' }).format(
+    new Date(startsAtIso),
+  );
+  return zurichDateKey >= fromDate && zurichDateKey <= toDate;
+}
+
 export function summarizeGameAvailability(
   game: Game,
   users: AuthedUser[],

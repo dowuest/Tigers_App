@@ -35,3 +35,10 @@ export function formatLongDate(iso: string): string {
 export function isPast(iso: string): boolean {
   return new Date(iso).getTime() <= Date.now();
 }
+
+// Für reine Kalenderdaten (absences.from_date/to_date) -- kein Intl/Zeitzonen-Umweg nötig,
+// ein Datumsstring wie "2026-10-12" hat keine Uhrzeit, die verrutschen könnte.
+export function formatDateOnly(dateStr: string): string {
+  const [year, month, day] = dateStr.split('-');
+  return `${day}.${month}.${year}`;
+}

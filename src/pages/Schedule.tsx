@@ -9,6 +9,7 @@ import { isPast } from '../lib/time';
 import { getEffectiveStatus, summarizeGameAvailability } from '../lib/availability';
 import GameCard from '../components/GameCard';
 import NextGameBanner from '../components/NextGameBanner';
+import AbsenceForm from '../components/AbsenceForm';
 import type { Game } from '../lib/types';
 
 type Filter = 'all' | 'free' | 'mine' | 'freeForMe';
@@ -32,6 +33,7 @@ export default function Schedule() {
   const [banner, setBanner] = useState<{ type: 'error' | 'info'; text: string } | null>(null);
   const [showPast, setShowPast] = useState(false);
   const [stampedId, setStampedId] = useState<string | null>(null);
+  const [showAbsenceForm, setShowAbsenceForm] = useState(false);
 
   const currentUserId = auth?.user.id ?? '';
   const targetGameId = searchParams.get('game');
@@ -147,12 +149,12 @@ export default function Schedule() {
         </div>
       )}
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
         {(Object.keys(FILTER_LABELS) as Filter[]).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
               filter === f ? 'bg-tiger-yellow text-tiger-black' : 'bg-tiger-card text-white/60'
             }`}
           >
@@ -160,6 +162,24 @@ export default function Schedule() {
           </button>
         ))}
       </div>
+
+      <button
+        onClick={() => setShowAbsenceForm((v) => !v)}
+        className="mt-3 w-full rounded-2xl border border-white/15 py-2.5 text-sm font-medium text-white/70 active:scale-95"
+      >
+        {showAbsenceForm ? 'Abbrechen' : '🏖️ Abwesenheit eintragen'}
+      </button>
+
+      {showAbsenceForm && (
+        <div className="mt-3">
+          <AbsenceForm
+            games={games}
+            currentUserId={currentUserId}
+            onDone={() => setShowAbsenceForm(false)}
+            onCancel={() => setShowAbsenceForm(false)}
+          />
+        </div>
+      )}
 
       {banner && (
         <div
