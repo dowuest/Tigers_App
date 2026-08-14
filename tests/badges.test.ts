@@ -71,6 +71,60 @@ describe('computeBadges', () => {
   });
 });
 
+describe('computeBadges: Abwesenheit', () => {
+  const games: Game[] = [game('g1', 'SC Bern', '2026-10-17T19:45:00+02:00', U1)];
+
+  it('Vorausdenker: Abwesenheit mehr als 14 Tage vor dem Spiel eingetragen', () => {
+    const availability = [
+      {
+        id: 'a1',
+        game_id: 'g1',
+        user_id: U1,
+        status: 'unavailable' as const,
+        source: 'manual' as const,
+        reason: null,
+        absence_id: null,
+        created_at: '2026-09-01T00:00:00Z', // 46 Tage vorher
+        updated_at: '2026-09-01T00:00:00Z',
+      },
+    ];
+    const badge = computeBadges(games, [], U1, availability).find((b) => b.id === 'vorausdenker');
+    expect(badge?.earned).toBe(true);
+  });
+
+  it('Vorausdenker: nicht verdient bei kurzfristiger Markierung (<14 Tage)', () => {
+    const availability = [
+      {
+        id: 'a1',
+        game_id: 'g1',
+        user_id: U1,
+        status: 'unavailable' as const,
+        source: 'manual' as const,
+        reason: null,
+        absence_id: null,
+        created_at: '2026-10-10T00:00:00Z', // 7 Tage vorher
+        updated_at: '2026-10-10T00:00:00Z',
+      },
+    ];
+    const badge = computeBadges(games, [], U1, availability).find((b) => b.id === 'vorausdenker');
+    expect(badge?.earned).toBe(false);
+  });
+
+  it('Freie Bahn: Badge nur, wenn via_free_lane beim eigenen reserve-Event gesetzt ist', () => {
+    const events = [
+      { id: 'e1', game_id: 'g1', user_id: U1, type: 'reserve' as const, created_at: '2026-08-01T00:00:00Z', via_free_lane: true },
+    ];
+    expect(computeBadges(games, events, U1).find((b) => b.id === 'freie-bahn')?.earned).toBe(true);
+  });
+
+  it('Freie Bahn: nicht verdient bei normaler Reservation', () => {
+    const events = [
+      { id: 'e1', game_id: 'g1', user_id: U1, type: 'reserve' as const, created_at: '2026-08-01T00:00:00Z', via_free_lane: false },
+    ];
+    expect(computeBadges(games, events, U1).find((b) => b.id === 'freie-bahn')?.earned).toBe(false);
+  });
+});
+
 describe('currentStreak', () => {
   it('zählt aufeinanderfolgende gehaltene Spiele in Spielplan-Reihenfolge', () => {
     const games: Game[] = [

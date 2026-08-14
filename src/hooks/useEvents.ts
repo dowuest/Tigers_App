@@ -9,7 +9,7 @@ export function useEvents() {
   const fetchEvents = useCallback(async () => {
     const { data } = await supabase
       .from('events')
-      .select('id, game_id, user_id, type, created_at')
+      .select('id, game_id, user_id, type, created_at, via_free_lane')
       .order('created_at', { ascending: true });
     setEvents(data ?? []);
     setLoading(false);

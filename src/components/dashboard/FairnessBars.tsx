@@ -1,15 +1,23 @@
+import { getEffectiveStatus } from '../../lib/availability';
 import type { AuthedUser } from '../../lib/device';
-import type { Game } from '../../lib/types';
+import type { Availability, Game } from '../../lib/types';
 
 interface FairnessBarsProps {
   users: AuthedUser[];
   games: Game[];
+  availability?: Availability[];
 }
 
-export default function FairnessBars({ users, games }: FairnessBarsProps) {
+export default function FairnessBars({ users, games, availability = [] }: FairnessBarsProps) {
   const counts = users.map((user) => ({
     user,
     count: games.filter((g) => g.holder_user_id === user.id).length,
+    // Spiele, die die Person wegen Abwesenheit gar nicht wahrnehmen konnte -- separat
+    // ausgewiesen, damit die Statistik niemanden dafür "bestraft", dass er/sie in den
+    // Ferien war (siehe Vorgabe zur Gamification-Anbindung).
+    unavailableCount: games.filter(
+      (g) => g.holder_user_id !== user.id && getEffectiveStatus(g.id, user.id, availability) === 'unavailable',
+    ).length,
   }));
 
   const max = Math.max(1, ...counts.map((c) => c.count));
@@ -20,7 +28,7 @@ export default function FairnessBars({ users, games }: FairnessBarsProps) {
     <div className="rounded-2xl bg-tiger-card p-4">
       <p className="text-sm font-semibold text-white">Wer trägt die Karte?</p>
       <div className="mt-4 flex flex-col gap-3">
-        {counts.map(({ user, count }) => {
+        {counts.map(({ user, count, unavailableCount }) => {
           const behind = !allEqual && count === min;
           return (
             <div key={user.id}>
@@ -37,6 +45,11 @@ export default function FairnessBars({ users, games }: FairnessBarsProps) {
                   style={{ width: `${(count / max) * 100}%`, backgroundColor: user.color }}
                 />
               </div>
+              {unavailableCount > 0 && (
+                <p className="mt-1 text-[11px] text-white/30">
+                  davon {unavailableCount} wegen Abwesenheit nicht wahrnehmbar
+                </p>
+              )}
             </div>
           );
         })}

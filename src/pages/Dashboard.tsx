@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useGames } from '../hooks/useGames';
 import { useEvents } from '../hooks/useEvents';
+import { useAvailability } from '../hooks/useAvailability';
 import { useUsers } from '../hooks/useUsers';
 import { useAuth } from '../context/AuthContext';
 import { computeBadges, currentStreak } from '../lib/badges';
@@ -12,6 +13,7 @@ import NextGameBanner from '../components/NextGameBanner';
 export default function Dashboard() {
   const { games } = useGames();
   const { events } = useEvents();
+  const { availability } = useAvailability();
   const { users } = useUsers();
   const { auth } = useAuth();
 
@@ -21,8 +23,17 @@ export default function Dashboard() {
     .filter((g) => !isPast(g.starts_at) && g.holder_user_id === currentUserId)
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
 
-  const badges = computeBadges(games, events, currentUserId);
+  const badges = computeBadges(games, events, currentUserId, availability);
   const streak = currentStreak(games, currentUserId);
+
+  // "Geklärt" heisst: entweder reserviert, oder alle drei Personen haben sich explizit
+  // geäussert (egal ob verfügbar oder abwesend) -- ein sanfter Pflege-Anreiz, kein Zwang.
+  const upcomingGames = games.filter((g) => !isPast(g.starts_at));
+  const clearedCount = upcomingGames.filter((g) => {
+    if (g.holder_user_id !== null) return true;
+    if (users.length === 0) return false;
+    return users.every((u) => availability.some((a) => a.game_id === g.id && a.user_id === u.id));
+  }).length;
 
   return (
     <div className="p-4">
@@ -46,7 +57,24 @@ export default function Dashboard() {
           </div>
         )}
 
-        {users.length > 0 && <FairnessBars users={users} games={games} />}
+        {upcomingGames.length > 0 && (
+          <div className="rounded-2xl bg-tiger-card p-4">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-white/70">Saison geplant</span>
+              <span className="text-white/50">
+                {clearedCount} von {upcomingGames.length} Spielen geklärt
+              </span>
+            </div>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full bg-tiger-ice transition-all duration-500"
+                style={{ width: `${(clearedCount / upcomingGames.length) * 100}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {users.length > 0 && <FairnessBars users={users} games={games} availability={availability} />}
 
         <Link
           to="/wer-kann-wann"

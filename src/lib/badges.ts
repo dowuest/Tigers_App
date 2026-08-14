@@ -1,4 +1,4 @@
-import type { Game } from './types';
+import type { Availability, Game } from './types';
 
 export interface EventRow {
   id: string;
@@ -6,6 +6,9 @@ export interface EventRow {
   user_id: string;
   type: 'reserve' | 'release';
   created_at: string;
+  // Optional für Abwärtskompatibilität mit bestehenden Aufrufstellen/Tests, die die Spalte
+  // nicht mitschicken -- fehlt sie, gilt "nicht über Freie Bahn reserviert".
+  via_free_lane?: boolean;
 }
 
 export interface Badge {
@@ -27,6 +30,8 @@ export const BADGES: Badge[] = [
   { id: 'doppelpack', icon: '🎯', title: 'Doppelpack', description: 'Zwei Spiele am selben Wochenende' },
   { id: 'serientaeter', icon: '🔥', title: 'Serientäter', description: 'Drei Spiele in Folge gehalten' },
   { id: 'playoff-ready', icon: '🏆', title: 'Playoff-Ready', description: 'Ein Playoff-Spiel reserviert' },
+  { id: 'vorausdenker', icon: '🔮', title: 'Vorausdenker', description: 'Abwesenheit >14 Tage im Voraus eingetragen' },
+  { id: 'freie-bahn', icon: '🎯', title: 'Freie Bahn', description: 'Ein Spiel dank Abwesenheit der anderen ergattert' },
 ];
 
 function zurichDateKey(iso: string): string {
@@ -69,7 +74,12 @@ export function currentStreak(games: Game[], userId: string): number {
   return longestHeldStreak(sorted, userId);
 }
 
-export function computeBadges(games: Game[], events: EventRow[], userId: string): BadgeResult[] {
+export function computeBadges(
+  games: Game[],
+  events: EventRow[],
+  userId: string,
+  availability: Availability[] = [],
+): BadgeResult[] {
   if (!userId) return BADGES.map((b) => ({ ...b, earned: false }));
 
   const gameById = new Map(games.map((g) => [g.id, g]));
@@ -96,6 +106,14 @@ export function computeBadges(games: Game[], events: EventRow[], userId: string)
     doppelpack: hasBackToBackDays(heldGames),
     serientaeter: longestHeldStreak(sortedGames, userId) >= 3,
     'playoff-ready': heldGames.some((g) => g.is_playoff),
+    vorausdenker: availability.some((row) => {
+      if (row.user_id !== userId || row.status !== 'unavailable') return false;
+      const g = gameById.get(row.game_id);
+      if (!g) return false;
+      const daysAhead = (new Date(g.starts_at).getTime() - new Date(row.created_at).getTime()) / 86_400_000;
+      return daysAhead > 14;
+    }),
+    'freie-bahn': myReserves.some((e) => e.via_free_lane === true),
   };
 
   return BADGES.map((b) => ({ ...b, earned: earned[b.id] ?? false }));
