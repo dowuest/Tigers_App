@@ -1,28 +1,18 @@
-import { useEffect, useState } from 'react';
 import { useGames } from '../hooks/useGames';
 import { useEvents } from '../hooks/useEvents';
+import { useUsers } from '../hooks/useUsers';
 import { useAuth } from '../context/AuthContext';
-import { supabase } from '../lib/supabaseClient';
 import { computeBadges, currentStreak } from '../lib/badges';
 import { isPast } from '../lib/time';
 import FairnessBars from '../components/dashboard/FairnessBars';
 import BadgeGrid from '../components/dashboard/BadgeGrid';
 import NextGameBanner from '../components/NextGameBanner';
-import type { AuthedUser } from '../lib/device';
 
 export default function Dashboard() {
   const { games } = useGames();
   const { events } = useEvents();
+  const { users } = useUsers();
   const { auth } = useAuth();
-  const [users, setUsers] = useState<AuthedUser[]>([]);
-
-  useEffect(() => {
-    supabase
-      .from('users')
-      .select('id, name, color, emoji')
-      .order('name')
-      .then(({ data }) => setUsers(data ?? []));
-  }, []);
 
   const currentUserId = auth?.user.id ?? '';
 

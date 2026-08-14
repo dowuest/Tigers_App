@@ -1,14 +1,26 @@
 import { supabase } from './supabaseClient';
 import { loadDeviceAuth } from './device';
 
-async function extractServerError(error: unknown): Promise<string | null> {
-  const context = (error as { context?: { json?: () => Promise<{ error?: string }> } })?.context;
-  if (!context?.json) return null;
+// Trägt zusätzlich den serverseitigen `code` (z.B. "HELD", "TAKEN"), damit Aufrufer wie
+// Schedule.tsx auf bestimmte Konflikte reagieren können (Bestätigungsdialog etc.), ohne
+// Fehlertexte zu parsen. Bleibt eine normale Error-Instanz für bestehende `e.message`-Checks.
+export class FunctionCallError extends Error {
+  code?: string;
+
+  constructor(message: string, code?: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+async function extractServerError(error: unknown): Promise<{ message: string | null; code?: string }> {
+  const context = (error as { context?: { json?: () => Promise<{ error?: string; code?: string }> } })?.context;
+  if (!context?.json) return { message: null };
   try {
     const parsed = await context.json();
-    return parsed?.error ?? null;
+    return { message: parsed?.error ?? null, code: parsed?.code };
   } catch {
-    return null;
+    return { message: null };
   }
 }
 
@@ -21,8 +33,8 @@ export async function callFunction<T>(name: string, body: Record<string, unknown
   const { data, error } = await supabase.functions.invoke<T>(name, { body: payload });
 
   if (error) {
-    const serverMessage = await extractServerError(error);
-    throw new Error(serverMessage ?? error.message ?? 'Anfrage fehlgeschlagen.');
+    const { message, code } = await extractServerError(error);
+    throw new FunctionCallError(message ?? error.message ?? 'Anfrage fehlgeschlagen.', code);
   }
 
   return data as T;

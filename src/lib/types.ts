@@ -16,3 +16,24 @@ export interface Game {
   reminder_sent: boolean;
   holder: HolderInfo | null;
 }
+
+export interface Availability {
+  id: string;
+  game_id: string;
+  user_id: string;
+  status: 'unavailable' | 'available';
+  source: 'manual' | 'absence';
+  reason: string | null;
+  absence_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Absence {
+  id: string;
+  user_id: string;
+  from_date: string;
+  to_date: string;
+  reason: string | null;
+  created_at: string;
+}

@@ -1,27 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useGames } from '../hooks/useGames';
+import { useAvailability } from '../hooks/useAvailability';
+import { useUsers } from '../hooks/useUsers';
 import { useAuth } from '../context/AuthContext';
-import { callFunction } from '../lib/functions';
+import { callFunction, FunctionCallError } from '../lib/functions';
 import { isPast } from '../lib/time';
+import { getEffectiveStatus, summarizeGameAvailability } from '../lib/availability';
 import GameCard from '../components/GameCard';
 import NextGameBanner from '../components/NextGameBanner';
 import type { Game } from '../lib/types';
 
-type Filter = 'all' | 'free' | 'mine';
+type Filter = 'all' | 'free' | 'mine' | 'freeForMe';
 
 const FILTER_LABELS: Record<Filter, string> = {
   all: 'Alle',
   free: 'Frei',
   mine: 'Meine',
+  freeForMe: 'Für mich frei',
 };
 
 export default function Schedule() {
   const { games, loading, error } = useGames();
+  const { availability } = useAvailability();
+  const { users } = useUsers();
   const { auth } = useAuth();
   const [searchParams] = useSearchParams();
   const [filter, setFilter] = useState<Filter>('all');
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [absencePendingId, setAbsencePendingId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ type: 'error' | 'info'; text: string } | null>(null);
   const [showPast, setShowPast] = useState(false);
   const [stampedId, setStampedId] = useState<string | null>(null);
@@ -54,8 +61,21 @@ export default function Schedule() {
   const filtered = useMemo(() => {
     if (filter === 'free') return upcoming.filter((g) => g.holder_user_id === null);
     if (filter === 'mine') return upcoming.filter((g) => g.holder_user_id === currentUserId);
+    if (filter === 'freeForMe') {
+      const freeForMe = upcoming.filter(
+        (g) =>
+          g.holder_user_id === null &&
+          getEffectiveStatus(g.id, currentUserId, availability) !== 'unavailable',
+      );
+      return [...freeForMe].sort((a, b) => {
+        const aFreeLane = summarizeGameAvailability(a, users, availability, currentUserId).freeLane;
+        const bFreeLane = summarizeGameAvailability(b, users, availability, currentUserId).freeLane;
+        if (aFreeLane === bFreeLane) return a.starts_at.localeCompare(b.starts_at);
+        return aFreeLane ? -1 : 1;
+      });
+    }
     return upcoming;
-  }, [upcoming, filter, currentUserId]);
+  }, [upcoming, filter, currentUserId, availability, users]);
 
   async function handleReserve(game: Game) {
     setBanner(null);
@@ -81,6 +101,39 @@ export default function Schedule() {
       setBanner({ type: 'error', text: e instanceof Error ? e.message : 'Freigeben fehlgeschlagen.' });
     } finally {
       setPendingId(null);
+    }
+  }
+
+  async function handleToggleAbsence(game: Game, nextAvailable: boolean, releaseIfHeld = false) {
+    setBanner(null);
+    setAbsencePendingId(game.id);
+    try {
+      await callFunction('set-absence', { gameId: game.id, available: nextAvailable, releaseIfHeld });
+      navigator.vibrate?.(30);
+    } catch (e) {
+      if (e instanceof FunctionCallError && e.code === 'HELD') {
+        setAbsencePendingId(null);
+        if (window.confirm('Du hast dieses Spiel reserviert. Freigeben und als abwesend eintragen?')) {
+          await handleToggleAbsence(game, nextAvailable, true);
+        }
+        return;
+      }
+      setBanner({ type: 'error', text: e instanceof Error ? e.message : 'Aktion fehlgeschlagen.' });
+    } finally {
+      setAbsencePendingId(null);
+    }
+  }
+
+  async function handleEditReason(game: Game) {
+    const reason = window.prompt('Grund (optional, max. 40 Zeichen)', '');
+    if (reason === null) return;
+    setAbsencePendingId(game.id);
+    try {
+      await callFunction('set-absence', { gameId: game.id, available: false, reason });
+    } catch (e) {
+      setBanner({ type: 'error', text: e instanceof Error ? e.message : 'Grund konnte nicht gespeichert werden.' });
+    } finally {
+      setAbsencePendingId(null);
     }
   }
 
@@ -127,10 +180,15 @@ export default function Schedule() {
             key={game.id}
             game={game}
             currentUserId={currentUserId}
+            users={users}
+            availability={availability}
             pending={pendingId === game.id}
+            absencePending={absencePendingId === game.id}
             stamped={stampedId === game.id}
             onReserve={() => handleReserve(game)}
             onRelease={() => handleRelease(game)}
+            onToggleAbsence={(nextAvailable) => handleToggleAbsence(game, nextAvailable)}
+            onEditReason={() => handleEditReason(game)}
           />
         ))}
         {!loading && filtered.length === 0 && (
@@ -153,6 +211,8 @@ export default function Schedule() {
                   key={game.id}
                   game={game}
                   currentUserId={currentUserId}
+                  users={users}
+                  availability={availability}
                   pending={false}
                   onReserve={() => {}}
                   onRelease={() => {}}
