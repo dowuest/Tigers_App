@@ -259,8 +259,52 @@ wird**, nicht im Safari-Tab.
 
 ---
 
+## 12. Update: Abwesenheits-Feature nachrüsten
+
+Läuft die App schon (Schritte 1-11 bereits erledigt), bringt dieser Abschnitt sie auf den
+neuesten Stand -- neue Secrets sind dafür **nicht** nötig, alles läuft über die schon
+gesetzten `ACCESS_CODE`/VAPID-Werte aus Schritt 5.
+
+1. Neueste Migration anwenden (legt `absences`, `game_availability` und die zugehörigen
+   SQL-Funktionen an -- bestehende Daten bleiben unangetastet):
+
+   ```bash
+   supabase db push
+   ```
+
+   **Erwartete Ausgabe:** `0007_absences.sql` wird als neue Migration aufgelistet und
+   angewendet, endet mit `Finished supabase db push`.
+
+2. Drei neue Edge Functions deployen, plus zwei bestehende neu deployen (sie rufen jetzt
+   zusätzlich den Freie-Bahn-Check auf bzw. liefern die Push-Präferenzen mit zurück):
+
+   ```bash
+   supabase functions deploy set-absence
+   supabase functions deploy absence-period
+   supabase functions deploy update-notification-prefs
+   supabase functions deploy release-game
+   supabase functions deploy register-device
+   ```
+
+   **Erwartete Ausgabe** pro Deploy: `Deployed Function <name> on project <ref>`.
+
+3. Fertig -- kein neuer `pg_cron`-Job nötig, der bestehende Reminder-Cron bleibt unverändert.
+   In der App erscheinen jetzt: der **„Kann nicht"**-Button auf jeder Spielkarte, der Filter
+   **„Für mich frei"**, der Button **„Abwesenheit eintragen"** im Spielplan und in den
+   Einstellungen, die Matrix-Ansicht **„Wer kann wann"** übers Dashboard, sowie zwei neue
+   Push-Toggles in den Einstellungen (**Freie Bahn**, **Ferienzeitraum**) -- beide sind
+   standardmässig an.
+
+**Wenn's hakt:** Ein 404 auf `set-absence`/`absence-period` im Frontend heisst meist, dass
+Schritt 2 noch fehlt. Ein Fehler wie „relation game_availability does not exist" heisst,
+Schritt 1 wurde übersprungen.
+
+---
+
 ## Fertig
 
 Ab jetzt läuft alles automatisch: Reservierungen synchronisieren sich live, Push-
 Benachrichtigungen gehen raus, und der Cron-Job erinnert euch 2 Stunden vor jedem Heimspiel.
-Playoff-Termine trägt ihr im Frühling über `/admin` nach.
+Playoff-Termine trägt ihr im Frühling über `/admin` nach. Wer nicht kann, trägt das direkt
+im Spielplan oder als Ferienzeitraum in den Einstellungen ein -- die anderen sehen sofort,
+wann die Karte garantiert ihnen gehört.

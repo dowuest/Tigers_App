@@ -17,9 +17,10 @@ Für die Einrichtung von Grund auf siehe [SETUP.md](SETUP.md).
 ## Sicherheitsarchitektur
 
 Der öffentliche Supabase-`anon`-Key steckt zwangsläufig im Frontend-Bundle -- das ist bei
-Supabase so vorgesehen und kein Geheimnis. Row-Level-Security-Policies (siehe
-`supabase/migrations/0003_rls.sql`) sorgen dafür, dass dieser Key ausschliesslich lesend auf
-`users`, `games` und `events` zugreifen kann; `devices` (enthält die geheimen `device_token`)
+Supabase so vorgesehen und kein Geheimnis. Row-Level-Security-Policies (siehe `supabase/migrations/0003_rls.sql` und
+`0007_absences.sql`) sorgen dafür, dass dieser Key ausschliesslich lesend auf `users`,
+`games`, `events`, `absences` und `game_availability` zugreifen kann; `devices` (enthält die
+geheimen `device_token`)
 und `subscriptions` (enthält Push-Schlüssel) sind für ihn komplett gesperrt. Jede
 schreibende Aktion -- reservieren, freigeben, Geräte registrieren, Push-Subscriptions
 speichern, Admin-Änderungen -- läuft ausschliesslich über Supabase Edge Functions, die mit
