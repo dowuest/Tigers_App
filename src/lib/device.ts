@@ -9,9 +9,17 @@ export interface AuthedUser {
   emoji: string;
 }
 
+export interface NotificationPrefs {
+  notifyFreeLane: boolean;
+  notifyAbsenceBundle: boolean;
+}
+
 export interface DeviceAuth {
   deviceToken: string;
   user: AuthedUser;
+  // Optional, weil in localStorage evtl. noch ein Auth-Objekt von vor diesem Feature liegt --
+  // fehlt es, gilt in der UI derselbe Default wie in der DB-Spalte (true).
+  prefs?: NotificationPrefs;
 }
 
 export function getOrCreateDeviceId(): string {
@@ -35,6 +43,12 @@ export function loadDeviceAuth(): DeviceAuth | null {
 
 export function saveDeviceAuth(auth: DeviceAuth) {
   localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+}
+
+export function updateStoredPrefs(prefs: NotificationPrefs) {
+  const current = loadDeviceAuth();
+  if (!current) return;
+  saveDeviceAuth({ ...current, prefs });
 }
 
 export function clearDeviceAuth() {

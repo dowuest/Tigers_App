@@ -7,6 +7,7 @@ import { formatDateOnly } from '../lib/time';
 import { callFunction } from '../lib/functions';
 import { APP_VERSION } from '../lib/version';
 import PushSection from '../components/settings/PushSection';
+import AbsenceNotificationsSection from '../components/settings/AbsenceNotificationsSection';
 import AbsenceForm from '../components/AbsenceForm';
 import type { Absence } from '../lib/types';
 
@@ -64,6 +65,7 @@ export default function Settings() {
       </div>
 
       <PushSection />
+      <AbsenceNotificationsSection />
 
       <div className="mt-6 rounded-2xl bg-tiger-card p-4">
         <p className="text-sm font-semibold text-white">Meine Abwesenheiten</p>

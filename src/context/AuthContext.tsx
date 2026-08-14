@@ -5,19 +5,23 @@ import {
   getOrCreateDeviceId,
   loadDeviceAuth,
   saveDeviceAuth,
+  updateStoredPrefs,
   type AuthedUser,
   type DeviceAuth,
+  type NotificationPrefs,
 } from '../lib/device';
 
 interface RegisterResult {
   deviceToken: string;
   user: AuthedUser;
+  prefs: NotificationPrefs;
 }
 
 interface AuthContextValue {
   auth: DeviceAuth | null;
   loading: boolean;
   register: (code: string, userId: string) => Promise<void>;
+  updatePrefs: (prefs: NotificationPrefs) => void;
   logout: () => void;
 }
 
@@ -57,9 +61,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error('Registrierung fehlgeschlagen: keine Antwort vom Server.');
     }
 
-    const next: DeviceAuth = { deviceToken: data.deviceToken, user: data.user };
+    const next: DeviceAuth = { deviceToken: data.deviceToken, user: data.user, prefs: data.prefs };
     saveDeviceAuth(next);
     setAuth(next);
+  }, []);
+
+  const updatePrefs = useCallback((prefs: NotificationPrefs) => {
+    updateStoredPrefs(prefs);
+    setAuth((current) => (current ? { ...current, prefs } : current));
   }, []);
 
   const logout = useCallback(() => {
@@ -67,7 +76,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuth(null);
   }, []);
 
-  return <AuthContext.Provider value={{ auth, loading, register, logout }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ auth, loading, register, updatePrefs, logout }}>{children}</AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthContextValue {

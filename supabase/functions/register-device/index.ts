@@ -47,14 +47,18 @@ Deno.serve(async (req) => {
         { device_id: deviceId, user_id: userId, last_seen: new Date().toISOString() },
         { onConflict: 'device_id' },
       )
-      .select('device_token')
+      .select('device_token, notify_free_lane, notify_absence_bundle')
       .single();
 
     if (deviceError || !device) {
       throw deviceError ?? new Error('Gerät konnte nicht registriert werden.');
     }
 
-    return jsonResponse({ deviceToken: device.device_token, user });
+    return jsonResponse({
+      deviceToken: device.device_token,
+      user,
+      prefs: { notifyFreeLane: device.notify_free_lane, notifyAbsenceBundle: device.notify_absence_bundle },
+    });
   } catch (err) {
     console.error(err);
     const message = err instanceof Error ? err.message : 'Unbekannter Fehler';
